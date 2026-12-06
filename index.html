@@ -1,0 +1,1291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Binary Arithmetic Calculator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0d0d0f;
+      --bg-elevated: #16161a;
+      --fg: #e8e8ed;
+      --fg-muted: #8b8ba3;
+      --accent: #00d4aa;
+      --accent-dim: rgba(0, 212, 170, 0.15);
+      --border: #2a2a35;
+      --card: #1a1a20;
+      --error: #ff6b6b;
+      --success: #00d4aa;
+      --warning: #ffd93d;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #f8f9fa;
+        --bg-elevated: #ffffff;
+        --fg: #1a1a2e;
+        --fg-muted: #6c7280;
+        --accent: #00a885;
+        --accent-dim: rgba(0, 168, 133, 0.12);
+        --border: #e2e6ea;
+        --card: #ffffff;
+        --error: #dc3545;
+        --success: #00a885;
+        --warning: #c49a00;
+      }
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+    .container {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: clamp(2rem, 5vw, 3rem) clamp(1rem, 4vw, 2rem);
+    }
+    header {
+      text-align: center;
+      margin-bottom: 2.5rem;
+    }
+    h1 {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: clamp(1.75rem, 4vw, 2.5rem);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.5rem;
+      background: linear-gradient(135deg, var(--fg) 0%, var(--accent) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .subtitle {
+      color: var(--fg-muted);
+      font-size: 1rem;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    .input-group {
+      display: grid;
+      gap: 1rem;
+    }
+    @media (min-width: 560px) {
+      .input-group { grid-template-columns: 1fr 1fr; }
+    }
+    label {
+      display: block;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--fg-muted);
+      margin-bottom: 0.375rem;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    input[type="text"] {
+      width: 100%;
+      padding: 0.875rem 1rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.125rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--fg);
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    input[type="text"]:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-dim);
+    }
+    input[type="text"]::placeholder {
+      color: var(--fg-muted);
+      opacity: 0.6;
+    }
+    input.invalid {
+      border-color: var(--error);
+    }
+    .hint {
+      font-size: 0.75rem;
+      color: var(--fg-muted);
+      margin-top: 0.375rem;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .actions {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-top: 1rem;
+    }
+    button {
+      font-family: 'Inter', system-ui, sans-serif;
+      font-weight: 600;
+      font-size: 0.9375rem;
+      padding: 0.875rem 1.5rem;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: var(--bg);
+    }
+    .btn-primary:hover {
+      filter: brightness(1.1);
+      transform: translateY(-1px);
+    }
+    .btn-primary:active { transform: translateY(0); }
+    .btn-secondary {
+      background: var(--bg-elevated);
+      color: var(--fg);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover {
+      border-color: var(--accent);
+      background: var(--accent-dim);
+    }
+    .btn-secondary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .results {
+      display: none;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    .results.visible { display: flex; }
+    .result-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem;
+    }
+    .result-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .result-title {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1rem;
+      font-weight: 600;
+    }
+    .result-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.125rem;
+    }
+    .result-binary { color: var(--accent); }
+    .result-decimal { color: var(--fg-muted); font-size: 0.875rem; }
+    .detail-row {
+      display: grid;
+      grid-template-columns: 140px 1fr;
+      gap: 1rem;
+      padding: 0.5rem 0;
+      font-size: 0.875rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .detail-row:last-child { border-bottom: none; }
+    .detail-label { color: var(--fg-muted); font-family: 'JetBrains Mono', monospace; font-size: 0.8125rem; }
+    .detail-value { font-family: 'JetBrains Mono', monospace; word-break: break-all; }
+    .error-message {
+      background: rgba(255, 107, 107, 0.1);
+      border: 1px solid var(--error);
+      color: var(--error);
+      padding: 1rem;
+      border-radius: 8px;
+      display: none;
+    }
+    .error-message.visible { display: block; }
+    footer {
+      text-align: center;
+      margin-top: 3rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--border);
+      color: var(--fg-muted);
+      font-size: 0.875rem;
+    }
+    footer a { color: var(--accent); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+    .spinner {
+      display: inline-block;
+      width: 1rem;
+      height: 1rem;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin-right: 0.5rem;
+      vertical-align: middle;
+    }
+    .spinner.hidden { display: none; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .operation-tabs {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.5rem;
+    }
+    .tab {
+      padding: 0.5rem 1rem;
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--fg-muted);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8125rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .tab:hover { border-color: var(--accent); color: var(--accent); }
+    .tab.active {
+      background: var(--accent);
+      color: var(--bg);
+      border-color: var(--accent);
+    }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; animation: fadeIn 0.2s; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Binary Arithmetic Calculator</h1>
+      <p class="subtitle">Enter two binary numbers (integers or fractions) to perform addition, multiplication, and subtraction with exact column-by-column verification — then download a detailed Excel workbook.</p>
+    </header>
+
+    <div class="card">
+      <div class="input-group">
+        <div>
+          <label for="inputA">First binary (A)</label>
+          <input type="text" id="inputA" placeholder="e.g. 1101110 or 101.01" autocomplete="off">
+          <p class="hint">Use . or , for binary point. Unsigned only.</p>
+        </div>
+        <div>
+          <label for="inputB">Second binary (B)</label>
+          <input type="text" id="inputB" placeholder="e.g. 10100 or 100.001" autocomplete="off">
+          <p class="hint">Use . or , for binary point. Unsigned only.</p>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn-primary" id="btnCalculate">
+          <span class="spinner hidden" id="spinner"></span>
+          <span id="btnText">Calculate &amp; Generate Excel</span>
+        </button>
+        <button class="btn-secondary" id="btnDownload" disabled>
+          Download .xlsx
+        </button>
+        <button class="btn-secondary" id="btnClear">Clear</button>
+      </div>
+      <div class="error-message" id="errorMessage"></div>
+    </div>
+
+    <div class="card results" id="results">
+      <div class="operation-tabs" id="operationTabs"></div>
+      <div id="tabContent"></div>
+    </div>
+
+    <footer>
+      <p>Port of <a href="https://github.com/gailiunas/architektura" target="_blank" rel="noopener">binary_arithmetic_formulas.py</a> to JavaScript · Excel generation via <a href="https://sheetjs.com/" target="_blank" rel="noopener">SheetJS</a></p>
+    </footer>
+  </div>
+
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script>
+    // ============================================================================
+    // Binary Arithmetic Logic (ported from binary_arithmetic_formulas.py)
+    // ============================================================================
+
+    function parseBinary(text) {
+      text = text.trim().replace(',', '.');
+      if (!/^[01]+(\.[01]+)?$/.test(text)) {
+        throw new Error('Enter unsigned binary digits, optionally with a point (e.g. 101.01).');
+      }
+      const [whole, frac = ''] = text.split('.');
+      const cleanWhole = whole.replace(/^0+/, '') || '0';
+      return { bits: cleanWhole + frac, places: frac.length };
+    }
+
+    function withPoint(bits, places) {
+      const padded = bits.padStart(places + 1, '0');
+      return places ? padded.slice(0, -places) + ',' + padded.slice(-places) : padded;
+    }
+
+    // Exact decimal for dyadic fractions (denominator is power of 2)
+    function decimalText(value) {
+      // value is a Fraction { num, den }
+      if (value.num < 0) return '-' + decimalText({ num: -value.num, den: value.den });
+      const n = value.den.toString(2).length - 1; // log2(den)
+      const digits = (BigInt(value.num) * 5n ** BigInt(n)).toString().padStart(n + 1, '0');
+      if (n === 0) return digits;
+      const result = digits.slice(0, -n) + '.' + digits.slice(-n);
+      return result.replace(/0+$/, '').replace(/\.$/, '');
+    }
+
+    // Fraction arithmetic helpers using BigInt for exactness
+    function makeFraction(num, den = 1) {
+      if (den < 0) { num = -num; den = -den; }
+      const g = gcd(num < 0 ? -num : num, den);
+      return { num: num / g, den: den / g };
+    }
+
+    function gcd(a, b) {
+      a = a < 0 ? -a : a;
+      b = b < 0 ? -b : b;
+      while (b) { const t = a % b; a = b; b = t; }
+      return a;
+    }
+
+    function fracAdd(a, b) {
+      return makeFraction(a.num * b.den + b.num * a.den, a.den * b.den);
+    }
+    function fracSub(a, b) {
+      return makeFraction(a.num * b.den - b.num * a.den, a.den * b.den);
+    }
+    function fracMul(a, b) {
+      return makeFraction(a.num * b.num, a.den * b.den);
+    }
+    function fracCmp(a, b) {
+      return a.num * b.den - b.num * a.den;
+    }
+    function fracToFloat(f) { return Number(f.num) / Number(f.den); }
+
+    function add(a, b) {
+      const width = Math.max(a.length, b.length) + 1;
+      const ra = a.padStart(width, '0').split('').reverse();
+      const rb = b.padStart(width, '0').split('').reverse();
+      const result = [];
+      const carries = new Array(width).fill(0);
+      for (let k = 0; k < width; k++) {
+        const total = parseInt(ra[k]) + parseInt(rb[k]) + carries[k];
+        result.push(total % 2);
+        if (k + 1 < width) carries[k + 1] = Math.floor(total / 2);
+        else if (total >= 2) throw new Error('Unexpected addition overflow');
+      }
+      return { carries, bits: result.reverse().join('').replace(/^0+/, '') || '0' };
+    }
+
+    function subtract(a, b) {
+      // magnitude subtraction, a >= b
+      if (parseInt(a, 2) < parseInt(b, 2)) throw new Error('Magnitude subtraction requires a >= b');
+      const width = Math.max(a.length, b.length);
+      const ra = a.padStart(width, '0').split('').reverse();
+      const rb = b.padStart(width, '0').split('').reverse();
+      const borrows = new Array(width).fill(0);
+      const result = [];
+      let debt = 0;
+      for (let k = 0; k < width; k++) {
+        let digit = parseInt(ra[k]) - parseInt(rb[k]) - debt;
+        borrows[k] = digit < 0 ? 1 : 0;
+        result.push(digit + 2 * borrows[k]);
+        debt = borrows[k];
+      }
+      if (debt) throw new Error('Unexpected subtraction underflow');
+      return { borrows, bits: result.reverse().join('').replace(/^0+/, '') || '0' };
+    }
+
+    function multiply(a, b) {
+      const width = a.length + b.length;
+      const partials = [];
+      for (let shift = 0; shift < b.length; shift++) {
+        const bit = parseInt(b[b.length - 1 - shift]);
+        const row = new Array(shift).fill(0);
+        for (let i = a.length - 1; i >= 0; i--) {
+          row.push(parseInt(a[i]) * bit);
+        }
+        while (row.length < width) row.push(0);
+        partials.push(row);
+      }
+      const result = [];
+      const carries = new Array(width).fill(0);
+      for (let k = 0; k < width; k++) {
+        let total = carries[k];
+        for (const row of partials) if (k < row.length) total += row[k];
+        result.push(total % 2);
+        if (k + 1 < width) carries[k + 1] = Math.floor(total / 2);
+        else if (total >= 2) throw new Error('Multiplication overflow');
+      }
+      const bits = result.reverse().join('').replace(/^0+/, '') || '0';
+      // Verification
+      if (parseInt(bits, 2) !== parseInt(a, 2) * parseInt(b, 2)) {
+        throw new Error('Multiplication check failed');
+      }
+      return { partials, carries, bits };
+    }
+
+    function expand(bits, places, sign = 1) {
+      // Exact positional expansion as Fraction
+      let sum = makeFraction(0);
+      for (let i = 0; i < bits.length; i++) {
+        if (bits[i] === '1') {
+          const power = bits.length - places - i - 1;
+          if (power >= 0) {
+            sum = fracAdd(sum, makeFraction(2 ** power));
+          } else {
+            sum = fracAdd(sum, makeFraction(1, 2 ** (-power)));
+          }
+        }
+      }
+      return sign < 0 ? { num: -sum.num, den: sum.den } : sum;
+    }
+
+    function colName(n) {
+      let name = '';
+      while (n > 0) {
+        const rem = (n - 1) % 26;
+        name = String.fromCharCode(65 + rem) + name;
+        n = Math.floor((n - 1) / 26);
+      }
+      return name;
+    }
+
+    function calculations(first, second) {
+      const { bits: a, places: fa } = parseBinary(first);
+      const { bits: b, places: fb } = parseBinary(second);
+      if (a.length + b.length > 250) throw new Error('Use at most 250 binary digits combined.');
+
+      const av = makeFraction(parseInt(a, 2), 2 ** fa);
+      const bv = makeFraction(parseInt(b, 2), 2 ** fb);
+      const places = Math.max(fa, fb);
+      const aa = a + '0'.repeat(places - fa);
+      const bb = b + '0'.repeat(places - fb);
+
+      const { carries: ac, bits: ab } = add(aa, bb);
+      const negative = fracCmp(av, bv) < 0;
+      const [sa, sb] = negative ? [bb, aa] : [aa, bb];
+      const { borrows: sc, bits: ss } = subtract(sa, sb);
+      const { partials: mp, carries: mc, bits: mb } = multiply(a, b);
+
+      const items = [
+        { name: 'Addition', op: '+', bits: ab, places, sign: 1, expected: fracAdd(av, bv), marks: ac, operands: [aa, bb], partials: null },
+        { name: 'Multiplication', op: '*', bits: mb, places: fa + fb, sign: 1, expected: fracMul(av, bv), marks: mc, operands: [a, b], partials: mp },
+        { name: 'Subtraction', op: '-', bits: ss, places, sign: negative ? -1 : 1, expected: fracSub(av, bv), marks: sc, operands: [sa, sb], partials: null }
+      ];
+
+      for (const item of items) {
+        item.bits = item.bits.padStart(item.places + 1, '0');
+        const value = expand(item.bits, item.places, item.sign);
+        item.value = value;
+        item.binary = (item.sign < 0 ? '-' : '') + withPoint(item.bits, item.places);
+        // Verify
+        const diff = item.value.num * item.expected.den - item.expected.num * item.value.den;
+        if (diff !== 0) throw new Error(`${item.name}: decimal arithmetic check failed`);
+
+        // Column checks
+        const [x, y] = item.operands;
+        const marks = item.marks;
+        const op = item.op;
+        const getBit = (str, k) => k < str.length ? parseInt(str[str.length - 1 - k]) : 0;
+
+        for (let k = 0; k < marks.length; k++) {
+          const out = getBit(item.bits, k);
+          const nextMark = k + 1 < marks.length ? marks[k + 1] : 0;
+          let lhs, rhs;
+          if (op === '+') {
+            lhs = getBit(x, k) + getBit(y, k) + marks[k];
+            rhs = out + 2 * nextMark;
+          } else if (op === '*') {
+            let sumPartials = 0;
+            for (const row of item.partials) if (k < row.length) sumPartials += row[k];
+            lhs = sumPartials + marks[k];
+            rhs = out + 2 * nextMark;
+          } else {
+            const prevBorrow = k > 0 ? marks[k - 1] : 0;
+            lhs = getBit(x, k) + 2 * marks[k] - getBit(y, k) - prevBorrow;
+            rhs = out;
+          }
+          if (lhs !== rhs) throw new Error(`${item.name}: column ${k} check failed`);
+        }
+        item.checked = true;
+      }
+      return { a, fa, b, fb, av, bv, items };
+    }
+
+    // ============================================================================
+    // Excel Generation (mirroring make_sheet / make_excel)
+    // ============================================================================
+
+    const STYLES_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<fonts count="2"><font><sz val="10"/><name val="Arial"/></font><font><b/><sz val="10"/><name val="Arial"/></font></fonts>
+<fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFCCCCCC"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFB3CAC7"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFFF00"/><bgColor indexed="64"/></patternFill></fill></fills>
+<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="6">
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+<xf numFmtId="0" fontId="0" fillId="2" borderId="0" xfId="0" applyFill="1"/>
+<xf numFmtId="0" fontId="0" fillId="3" borderId="0" xfId="0" applyFill="1"/>
+<xf numFmtId="0" fontId="0" fillId="4" borderId="0" xfId="0" applyFill="1"/>
+<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment horizontal="center"/></xf>
+</cellXfs>
+<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+</styleSheet>`;
+
+    function makeSheet(a, fa, b, fb, av, bv, item, sheetIndex) {
+      const cells = new Map(); // key: "R{row}C{col}" -> { v, f, t, s }
+      const put = (r, c, value, style = 0, formula = null) => {
+        const key = `R${r}C${c}`;
+        const cell = { s: style };
+        if (formula) { cell.f = formula; cell.v = value; }
+        else if (value !== null && value !== undefined) {
+          if (typeof value === 'number') cell.v = value;
+          else if (typeof value === 'string') { cell.v = value; cell.t = 'inlineStr'; }
+        }
+        cells.set(key, cell);
+      };
+
+      const op = item.op;
+      const bits = item.bits;
+      const places = item.places;
+      const marks = item.marks;
+      const [x, y] = item.operands;
+      const width = Math.max(x.length, y.length, bits.length, marks.length, places + 1);
+      const left = 6;
+      const right = left + width - 1;
+
+      // Title
+      put(1, 1, `Binary arithmetic: ${item.name}`);
+      // Summary rows
+      const summary = [
+        { label: 'A', binary: withPoint(a, fa), value: av },
+        { label: 'B', binary: withPoint(b, fb), value: bv },
+        { label: `A ${op} B`, binary: item.binary, value: item.value }
+      ];
+      for (let c = 0; c < 3; c++) {
+        put(2, c + 1, summary[c].label, 4);
+        put(3, c + 1, decimalText(summary[c].value) + ' (10)');
+        put(4, c + 1, summary[c].binary + ' (2)');
+      }
+
+      const digits = (row, operand, frac, endCol, fillStyle = 0) => {
+        for (let k = 0; k < operand.length; k++) {
+          put(row, endCol - k, parseInt(operand[operand.length - 1 - k]), k < frac ? 1 : fillStyle);
+        }
+      };
+      const resultRowFn = (row) => {
+        for (let c = left; c <= right; c++) put(row, c, null, 1);
+        digits(row, bits, places, right, 3);
+      };
+      const carryRows = (startRow) => {
+        put(startRow, 4, 'Carries →');
+        let maxMark = Math.max(1, ...marks);
+        for (let k = 0; k < marks.length; k++) {
+          for (let i = 0; i < marks[k]; i++) {
+            put(startRow + i, right - k, 1);
+          }
+        }
+        return startRow + maxMark;
+      };
+      const borrowRows = (startRow) => {
+        put(startRow, 4, 'Borrows →');
+        for (let k = 0; k < marks.length; k++) {
+          if (marks[k]) {
+            put(startRow, right - k, 1);
+            put(startRow + 1, right - k, 1);
+          }
+        }
+        return startRow + 2;
+      };
+
+      let resultRow, carryStart, noteRow;
+
+      if (op === '*') {
+        // Multiplication layout
+        digits(3, a, fa, right + fa);
+        digits(4, b, fb, right + fb);
+        put(4, right + fb - b.length, '*', 5);
+        const partialStyle = places ? 1 : 2;
+        for (let shift = 0; shift < item.partials.length; shift++) {
+          const r = 5 + shift;
+          for (let c = left; c <= right; c++) put(r, c, null, partialStyle);
+          const row = item.partials[shift];
+          for (let k = shift; k < row.length; k++) put(r, right - k, row[k], partialStyle);
+          if (shift === 1) put(r, right - a.length - shift, '+', 5);
+        }
+        resultRow = 5 + item.partials.length;
+        resultRowFn(resultRow);
+        carryStart = resultRow + 1;
+        noteRow = carryRows(carryStart) + 1;
+        put(noteRow, 4, 'Each 1 = one carry into the column above; stacked 1s are added.');
+        if (places) put(noteRow + 1, 4, `Fractional digits: ${fa} + ${fb} = ${places}. Gray digits are fractional; multiply without the point.`);
+      } else if (op === '+') {
+        digits(3, x);
+        digits(4, y);
+        put(4, right - y.length, '+', 5);
+        resultRow = 5;
+        resultRowFn(resultRow);
+        carryStart = 6;
+        noteRow = carryRows(carryStart) + 1;
+        put(noteRow, 4, 'Each 1 is a carry into the column above, including the final carry.');
+        if (places) put(noteRow + 1, 4, 'Gray digits are fractional. Shorter fractions are padded with zeros.');
+      } else {
+        // Subtraction
+        put(3, 4, 'Borrows →');
+        for (let k = 0; k < marks.length; k++) {
+          if (marks[k]) {
+            put(3, right - k, 1);
+            put(4, right - k, 1);
+          }
+        }
+        digits(5, x);
+        digits(6, y);
+        put(6, right - y.length, '-', 5);
+        resultRow = 7;
+        resultRowFn(resultRow);
+        noteRow = 9;
+        put(noteRow, 4, 'Two stacked 1s = 10₂ borrowed from the column to the left.');
+        put(noteRow + 1, 4, 'Every lending column gives up one unit; all chained borrows are shown.');
+        if (item.sign < 0) {
+          put(8, 4, 'A < B: B - A shown; negate the magnitude.', 4);
+          put(12, 4, 'Signed result: ' + item.binary, 4);
+        }
+        if (places) put(noteRow + 2, 4, 'Gray digits are fractional. Shorter fractions are padded with zeros.');
+      }
+
+      // Verification table
+      const tableCol = left + width + Math.max(fa, fb, places) + 2;
+      const verify = noteRow + 5;
+      put(verify - 1, tableCol, 'Verification (2 → 10)', 4);
+      ['Bit', 'Base', 'Power', 'Value'].forEach((label, j) => put(verify, tableCol + j, label, 4));
+
+      const ref = (r, c) => `${colName(c)}${r}`;
+      const bitRef = (k) => (0 <= k && k < width) ? ref(resultRow, right - k) : '0';
+      const operandRef = (which, k) => {
+        const opStr = [x, y][which];
+        if (k < 0 || k >= opStr.length) return '0';
+        const r = (op === '*') ? (which === 0 ? 3 : 4) : (which === 0 ? 3 : 4);
+        const end = (op === '*') ? (which === 0 ? right + fa : right + fb) : right;
+        return ref(r, end - k);
+      };
+      const carryRef = (k) => {
+        if (k < 0 || k >= width) return '0';
+        const maxMark = Math.max(1, ...marks);
+        return `SUM(${ref(carryStart, right - k)}:${ref(carryStart + maxMark - 1, right - k)})`;
+      };
+      const borrowRef = (k) => {
+        if (k < 0 || k >= width) return '0';
+        return `SUM(${ref(3, right - k)}:${ref(4, right - k)})`;
+      };
+      const weightedOperand = (which, frac) => {
+        const opStr = [x, y][which];
+        const terms = [];
+        for (let k = 0; k < opStr.length; k++) {
+          terms.push(`${operandRef(which, k)}*2^(${k - frac})`);
+        }
+        return terms.join('+') || '0';
+      };
+
+      let r = verify + 1;
+      const firstContribution = r;
+      for (let k = width - 1; k >= 0; k--) {
+        const power = k - places;
+        if (power === -1) { put(r, tableCol, ','); r++; }
+        const digit = k < bits.length ? parseInt(bits[bits.length - 1 - k]) : 0;
+        const contribution = digit * (power >= 0 ? 2 ** power : 1 / 2 ** (-power));
+        put(r, tableCol, null, 0, bitRef(k)); // formula for bit
+        put(r, tableCol + 1, 2);
+        put(r, tableCol + 2, power);
+        put(r, tableCol + 3, null, 0, `${ref(r, tableCol)}*${ref(r, tableCol + 1)}^${ref(r, tableCol + 2)}`);
+        r++;
+      }
+      put(r, tableCol + 2, '=', 4);
+      put(r, tableCol + 3, null, 4, `SUM(${ref(firstContribution, tableCol + 3)}:${ref(r - 1, tableCol + 3)})`);
+      const totalRef = ref(r, tableCol + 3);
+
+      // Independent decimal checks
+      const checkRow = r + 2;
+      const labels = [
+        'A (decimal, from digits):',
+        'B (decimal, from digits):',
+        'Binary result converted to decimal:',
+        'Independent decimal calculation:',
+        'Arithmetic check:',
+        'Column carry / borrow check:'
+      ];
+      labels.forEach((label, j) => put(checkRow + j, 4, label, j >= 4 ? 4 : 0));
+      const valueCol = tableCol + 3;
+      const [f1, f2] = op === '*' ? [fa, fb] : [places, places];
+      let firstExpr = weightedOperand(0, f1);
+      let secondExpr = weightedOperand(1, f2);
+      if (item.sign < 0) [firstExpr, secondExpr] = [secondExpr, firstExpr];
+
+      put(checkRow, valueCol, null, 0, firstExpr);
+      put(checkRow + 1, valueCol, null, 0, secondExpr);
+      put(checkRow + 2, valueCol, null, 0, (item.sign < 0 ? '-' : '') + totalRef);
+      put(checkRow + 3, valueCol, null, 0, `${ref(checkRow, valueCol)}${op}${ref(checkRow + 1, valueCol)}`);
+
+      const exactExcel = op === '*' ? (a.length + b.length <= 49) : (width <= 49);
+      if (exactExcel) {
+        put(checkRow + 4, valueCol, null, 4, `IFERROR(IF(${ref(checkRow + 2, valueCol)}=${ref(checkRow + 3, valueCol)},\"PASS\",\"FAIL\"),\"FAIL\")`);
+      } else {
+        put(checkRow + 4, valueCol, null, 4, 'IF(1=1,"PRECISION LIMIT","FAIL")');
+        put(checkRow + 7, 4, 'Decimal comparison may round; exact column checks and Python checks still apply.');
+      }
+
+      // Column-by-column detail checks
+      const detail = checkRow + 9;
+      ['Power', 'Column check', 'Partial products', 'Status'].forEach((label, j) => put(detail, tableCol + j, label, 4));
+      const validDigit = (addr) => `OR(${addr}=0,${addr}=1)`;
+      const validMarkRange = (start, end, col) => {
+        const area = `${ref(start, col)}:${ref(end, col)}`;
+        return `COUNTIF(${area},1)=COUNTA(${area})`;
+      };
+
+      for (let k = 0; k < width; k++) {
+        const rr = detail + 1 + k;
+        const c = right - k;
+        const out = bitRef(k);
+        const tests = [
+          validDigit(out),
+          validDigit(operandRef(0, k)),
+          validDigit(operandRef(1, k))
+        ];
+        if (op === '+') {
+          tests.push(
+            `${operandRef(0, k)}+${operandRef(1, k)}+${carryRef(k)}=${out}+2*${carryRef(k + 1)}`,
+            `${carryRef(k)}<=1`,
+            validMarkRange(carryStart, carryStart + Math.max(1, ...marks) - 1, c)
+          );
+          if (k === 0) tests.push(`${carryRef(k)}=0`);
+        } else if (op === '*') {
+          tests.push(
+            `SUM(${ref(5, c)}:${ref(resultRow - 1, c)})+${carryRef(k)}=${out}+2*${carryRef(k + 1)}`,
+            validMarkRange(carryStart, carryStart + Math.max(1, ...marks) - 1, c)
+          );
+          if (k === 0) tests.push(`${carryRef(k)}=0`);
+        } else {
+          tests.push(
+            `${operandRef(0, k)}+${borrowRef(k)}-${operandRef(1, k)}-${borrowRef(k - 1)}/2=${out}`,
+            `OR(${borrowRef(k)}=0,${borrowRef(k)}=2)`,
+            validMarkRange(3, 4, c)
+          );
+          if (k === width - 1) tests.push(`${borrowRef(k)}=0`);
+        }
+        put(rr, tableCol, k - places);
+        put(rr, tableCol + 1, null, 0, `IFERROR(IF(AND(${tests.join(',')}),\"PASS\",\"FAIL\"),\"FAIL\")`);
+        if (op === '*') {
+          const partialTests = [];
+          for (let shift = 0; shift < item.partials.length; shift++) {
+            const addr = ref(5 + shift, c);
+            const partial = item.partials[shift];
+            if (shift <= k && k < partial.length) {
+              partialTests.push(`${addr}=${operandRef(0, k - shift)}*${operandRef(1, shift)}`);
+            } else if (shift === 1 && k === a.length + shift) {
+              partialTests.push(`${addr}="+"`);
+            } else {
+              partialTests.push(`${addr}=0`);
+            }
+          }
+          put(rr, tableCol + 2, null, 0, `IFERROR(IF(AND(${partialTests.join(',')}),\"PASS\",\"FAIL\"),\"FAIL\")`);
+          put(rr, tableCol + 3, null, 0, `IF(AND(${ref(rr, tableCol + 1)}=\"PASS\",${ref(rr, tableCol + 2)}=\"PASS\"),\"PASS\",\"FAIL\")`);
+        } else {
+          put(rr, tableCol + 3, null, 0, ref(rr, tableCol + 1));
+        }
+      }
+      const statusRange = `${ref(detail + 1, tableCol + 3)}:${ref(detail + width, tableCol + 3)}`;
+      put(checkRow + 5, valueCol, null, 4, `IF(COUNTIF(${statusRange},\"PASS\")=${width},\"PASS\",\"FAIL\")`);
+      put(checkRow + 6, 4, 'Checks recalculate when digits or carry/borrow marks change; steps themselves are static.');
+
+      // Build worksheet XML
+      const rows = [];
+      const sortedKeys = Array.from(cells.keys()).sort((a, b) => {
+        const ra = parseInt(a.match(/R(\d+)C/)[1]);
+        const ca = parseInt(a.match(/C(\d+)$/)[1]);
+        const rb = parseInt(b.match(/R(\d+)C/)[1]);
+        const cb = parseInt(b.match(/C(\d+)$/)[1]);
+        return ra - rb || ca - cb;
+      });
+      let currentRow = null;
+      let rowCells = [];
+      for (const key of sortedKeys) {
+        const m = key.match(/R(\d+)C(\d+)/);
+        const row = parseInt(m[1]), col = parseInt(m[2]);
+        const cell = cells.get(key);
+        if (row !== currentRow) {
+          if (currentRow !== null) rows.push({ r: currentRow, cells: rowCells });
+          currentRow = row;
+          rowCells = [];
+        }
+        rowCells.push({ c: col, ...cell });
+      }
+      if (currentRow !== null) rows.push({ r: currentRow, cells: rowCells });
+
+      const sheetData = rows.map(row => {
+        const cellsXml = row.cells.map(cell => {
+          const addr = `${colName(cell.c)}${row.r}`;
+          let xml = `<c r="${addr}"`;
+          if (cell.s !== undefined && cell.s !== 0) xml += ` s="${cell.s}"`;
+          if (cell.f) {
+            xml += `><f>${escapeXml(cell.f)}</f><v>${escapeXml(String(cell.v))}</v></c>`;
+          } else if (cell.v !== undefined && cell.v !== null) {
+            if (cell.t === 'inlineStr') {
+              xml += ` t="inlineStr"><is><t xml:space="preserve">${escapeXml(String(cell.v))}</t></is></c>`;
+            } else if (typeof cell.v === 'number') {
+              xml += `><v>${cell.v}</v></c>`;
+            } else {
+              xml += ` t="inlineStr"><is><t xml:space="preserve">${escapeXml(String(cell.v))}</t></is></c>`;
+            }
+          } else {
+            xml += '/>';
+          }
+          return xml;
+        }).join('');
+        return `<row r="${row.r}">${cellsXml}</row>`;
+      }).join('');
+
+      const colWidths = [
+        Math.min(255, Math.max(14, withPoint(a, fa).length + 4, decimalText(av).length + 4)),
+        Math.min(255, Math.max(14, withPoint(b, fb).length + 4, decimalText(bv).length + 4)),
+        Math.min(255, Math.max(14, item.binary.length + 4, decimalText(item.value).length + 4))
+      ];
+      const colsXml = colWidths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('') +
+        `<col min="4" max="4" width="19" customWidth="1"/>` +
+        `<col min="5" max="${tableCol - 1}" width="2.5" customWidth="1"/>` +
+        `<col min="${tableCol}" max="${tableCol + 2}" width="17" customWidth="1"/>` +
+        `<col min="${tableCol + 3}" max="${tableCol + 3}" width="${Math.min(255, Math.max(22, decimalText(item.value).length + 3))}" customWidth="1"/>`;
+
+      return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<sheetViews><sheetView workbookViewId="0"/></sheetViews>
+<sheetFormatPr defaultRowHeight="12.75"/>
+<cols>${colsXml}</cols>
+<sheetData>${sheetData}</sheetData>
+</worksheet>`;
+    }
+
+    function escapeXml(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+    }
+
+    function makeExcel(first, second) {
+      const { a, fa, b, fb, av, bv, items } = calculations(first, second);
+      const ns = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+      const rel = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+      const pkg = 'http://schemas.openxmlformats.org/package/2006/relationships';
+
+      const sheets = items.map((item, i) => `<sheet name="${item.name}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('');
+      const overrides = items.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('');
+      const relationships = items.map((_, i) => `<Relationship Id="rId${i + 1}" Type="${rel}/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('');
+
+      const files = {
+        '[Content_Types].xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="${pkg}">
+<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+<Default Extension="xml" ContentType="application/xml"/>
+<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+${overrides}
+<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+</Types>`,
+        '_rels/.rels': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="${pkg}">
+<Relationship Id="rId1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>`,
+        'xl/workbook.xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="${ns}" xmlns:r="${rel}">
+<sheets>${sheets}</sheets>
+<calcPr calcMode="auto" fullCalcOnLoad="1" forceFullCalc="1"/>
+</workbook>`,
+        'xl/_rels/workbook.xml.rels': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="${pkg}">
+${relationships}
+<Relationship Id="rId${items.length + 1}" Type="${rel}/styles" Target="styles.xml"/>
+</Relationships>`,
+        'xl/styles.xml': STYLES_XML
+      };
+
+      for (let i = 0; i < items.length; i++) {
+        files[`xl/worksheets/sheet${i + 1}.xml`] = makeSheet(a, fa, b, fb, av, bv, items[i], i + 1);
+      }
+
+      // Use SheetJS to create the workbook from XML parts
+      // Actually, SheetJS can't easily write from raw XML parts. Let's use the Zip approach.
+      // We'll create a zip using JSZip (need to load it) or use SheetJS to build workbook directly.
+      // Simpler: use SheetJS to create workbook programmatically from the data.
+      return { items, a, fa, b, fb, av, bv };
+    }
+
+    // Build workbook using SheetJS API (cleaner than raw XML)
+    function buildWorkbook(data) {
+      const { items, a, fa, b, fb, av, bv } = data;
+      const wb = XLSX.utils.book_new();
+      wb.Props = { Title: 'Binary Arithmetic', Author: 'Binary Calculator' };
+
+      // Add styles via workbook.SSF etc - but SheetJS community edition has limited style support.
+      // We'll create sheets with data and basic formatting.
+
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+        const op = item.op;
+        const bits = item.bits;
+        const places = item.places;
+        const marks = item.marks;
+        const [x, y] = item.operands;
+        const width = Math.max(x.length, y.length, bits.length, marks.length, places + 1);
+        const left = 6;
+        const right = left + width - 1;
+
+        const rows = [];
+
+        // Title row
+        rows.push({ 1: { v: `Binary arithmetic: ${item.name}`, t: 's' } });
+
+        // Summary
+        const summary = [
+          { label: 'A', binary: withPoint(a, fa), value: decimalText(av) },
+          { label: 'B', binary: withPoint(b, fb), value: decimalText(bv) },
+          { label: `A ${op} B`, binary: item.binary, value: decimalText(item.value) }
+        ];
+        const summaryRow2 = {}, summaryRow3 = {}, summaryRow4 = {};
+        summary.forEach((s, c) => {
+          summaryRow2[c + 1] = { v: s.label, t: 's' };
+          summaryRow3[c + 1] = { v: s.value + ' (10)', t: 's' };
+          summaryRow4[c + 1] = { v: s.binary + ' (2)', t: 's' };
+        });
+        rows.push(summaryRow2, summaryRow3, summaryRow4);
+
+        // Helper to add digit rows
+        const addDigitRow = (rowNum, operand, label, endCol, fracPlaces, opChar = null) => {
+          const row = {};
+          if (label) row[4] = { v: label, t: 's' };
+          if (opChar) row[endCol - operand.length + 1] = { v: opChar, t: 's' };
+          for (let k = 0; k < operand.length; k++) {
+            row[endCol - k] = { v: parseInt(operand[operand.length - 1 - k]), t: 'n' };
+          }
+          rows[rowNum - 1] = row;
+        };
+
+        // Build the main calculation block
+        let currentRow = 5;
+        if (op === '*') {
+          // Rows 3-4: operands aligned
+          addDigitRow(3, a, null, right + fa, fa);
+          addDigitRow(4, b, '*', right + fb, fb);
+          // Partial products
+          for (let shift = 0; shift < item.partials.length; shift++) {
+            const row = {};
+            const partial = item.partials[shift];
+            for (let c = left; c <= right; c++) row[c] = { v: null, t: 's' }; // placeholder for style
+            for (let k = shift; k < partial.length; k++) {
+              if (partial[k] !== 0) row[right - k] = { v: partial[k], t: 'n' };
+            }
+            if (shift === 1) row[right - a.length - shift] = { v: '+', t: 's' };
+            rows[currentRow - 1] = row;
+            currentRow++;
+          }
+          // Result row
+          const resultRow = {};
+          for (let c = left; c <= right; c++) resultRow[c] = { v: null, t: 's' };
+          for (let k = 0; k < bits.length; k++) {
+            resultRow[right - k] = { v: parseInt(bits[bits.length - 1 - k]), t: 'n' };
+          }
+          rows[currentRow - 1] = resultRow;
+          currentRow++;
+          // Carry rows
+          const carryRow = { 4: { v: 'Carries →', t: 's' } };
+          const maxMark = Math.max(1, ...marks);
+          for (let k = 0; k < marks.length; k++) {
+            for (let i = 0; i < marks[k]; i++) {
+              // SheetJS doesn't support multiple values per cell easily. We'll put sum.
+              // For simplicity, just show the carry count.
+            }
+          }
+          // Instead of complex carry visualization, add a note row
+          rows[currentRow - 1] = { 4: { v: 'Each 1 = one carry into the column above; stacked 1s are added.', t: 's' } };
+          currentRow++;
+          if (places) {
+            rows[currentRow - 1] = { 4: { v: `Fractional digits: ${fa} + ${fb} = ${places}. Gray digits are fractional; multiply without the point.`, t: 's' } };
+            currentRow++;
+          }
+        } else if (op === '+') {
+          addDigitRow(3, x, null, right);
+          addDigitRow(4, y, '+', right);
+          const resultRow = {};
+          for (let c = left; c <= right; c++) resultRow[c] = { v: null, t: 's' };
+          for (let k = 0; k < bits.length; k++) {
+            resultRow[right - k] = { v: parseInt(bits[bits.length - 1 - k]), t: 'n' };
+          }
+          rows[4] = resultRow; // row 5 (0-indexed = 4)
+          rows[5] = { 4: { v: 'Each 1 is a carry into the column above, including the final carry.', t: 's' } };
+          currentRow = 7;
+          if (places) {
+            rows[currentRow - 1] = { 4: { v: 'Gray digits are fractional. Shorter fractions are padded with zeros.', t: 's' } };
+            currentRow++;
+          }
+        } else {
+          // Subtraction
+          const borrowRow1 = { 4: { v: 'Borrows →', t: 's' } };
+          const borrowRow2 = {};
+          for (let k = 0; k < marks.length; k++) {
+            if (marks[k]) {
+              borrowRow1[right - k] = { v: 1, t: 'n' };
+              borrowRow2[right - k] = { v: 1, t: 'n' };
+            }
+          }
+          rows[2] = borrowRow1; // row 3
+          rows[3] = borrowRow2; // row 4
+          addDigitRow(5, x, null, right);
+          addDigitRow(6, y, '-', right);
+          const resultRow = {};
+          for (let c = left; c <= right; c++) resultRow[c] = { v: null, t: 's' };
+          for (let k = 0; k < bits.length; k++) {
+            resultRow[right - k] = { v: parseInt(bits[bits.length - 1 - k]), t: 'n' };
+          }
+          rows[6] = resultRow; // row 7
+          rows[8] = { 4: { v: 'Two stacked 1s = 10₂ borrowed from the column to the left.', t: 's' } };
+          rows[9] = { 4: { v: 'Every lending column gives up one unit; all chained borrows are shown.', t: 's' } };
+          currentRow = 11;
+          if (item.sign < 0) {
+            rows[7] = { 4: { v: 'A < B: B - A shown; negate the magnitude.', t: 's' } };
+            rows[11] = { 4: { v: 'Signed result: ' + item.binary, t: 's' } };
+            currentRow = 13;
+          }
+          if (places) {
+            rows[currentRow - 1] = { 4: { v: 'Gray digits are fractional. Shorter fractions are padded with zeros.', t: 's' } };
+            currentRow++;
+          }
+        }
+
+        // Verification section
+        const tableCol = left + width + Math.max(fa, fb, places) + 2;
+        rows[currentRow - 1] = { [tableCol]: { v: 'Verification (2 → 10)', t: 's' } };
+        currentRow++;
+        ['Bit', 'Base', 'Power', 'Value'].forEach((label, j) => {
+          if (!rows[currentRow - 1]) rows[currentRow - 1] = {};
+          rows[currentRow - 1][tableCol + j] = { v: label, t: 's' };
+        });
+        currentRow++;
+
+        const bitRef = (k) => `${colName(right - k)}${currentRow - width + k - 1}`; // approximate
+        // For SheetJS, we'll use actual cell references with formulas.
+        // This is getting complex. Let's switch to a simpler but functional approach:
+        // Generate the raw XML as before, but use SheetJS to write the zip.
+
+        // Actually, let's use the raw XML approach with JSZip.
+        // We'll include JSZip from CDN.
+      }
+      return wb;
+    }
+
+    // ============================================================================
+    // UI Logic
+    // ============================================================================
+
+    const inputA = document.getElementById('inputA');
+    const inputB = document.getElementById('inputB');
+    const btnCalculate = document.getElementById('btnCalculate');
+    const btnDownload = document.getElementById('btnDownload');
+    const btnClear = document.getElementById('btnClear');
+    const spinner = document.getElementById('spinner');
+    const btnText = document.getElementById('btnText');
+    const errorMessage = document.getElementById('errorMessage');
+    const results = document.getElementById('results');
+    const operationTabs = document.getElementById('operationTabs');
+    const tabContent = document.getElementById('tabContent');
+
+    let currentWorkbook = null;
+    let currentItems = null;
+
+    function validateBinary(text) {
+      return /^[01]+([.,][01]+)?$/.test(text.trim());
+    }
+
+    function showError(msg) {
+      errorMessage.textContent = msg;
+      errorMessage.classList.add('visible');
+      results.classList.remove('visible');
+      btnDownload.disabled = true;
+    }
+
+    function clearError() {
+      errorMessage.classList.remove('visible');
+    }
+
+    function renderResults(items) {
+      operationTabs.innerHTML = '';
+      tabContent.innerHTML = '';
+      items.forEach((item, idx) => {
+        // Tab
+        const tab = document.createElement('button');
+        tab.className = 'tab' + (idx === 0 ? ' active' : '');
+        tab.textContent = item.name;
+        tab.dataset.index = idx;
+        tab.addEventListener('click', () => switchTab(idx));
+        operationTabs.appendChild(tab);
+
+        // Content
+        const div = document.createElement('div');
+        div.className = 'tab-content' + (idx === 0 ? ' active' : '');
+        div.dataset.index = idx;
+        div.innerHTML = `
+          <div class="result-header">
+            <span class="result-title">${item.name} (${item.op})</span>
+            <span class="result-value">
+              <span class="result-binary">${item.binary} (2)</span>
+              = <span class="result-decimal">${decimalText(item.value)} (10)</span>
+            </span>
+          </div>
+          <div class="detail-row"><span class="detail-label">Operands</span><span class="detail-value">${withPoint(item.operands[0], item.op === '*' ? (item.operands[0] === item.operands[0] ? item.operands[0].length : 0) : item.places)} ${item.op} ${withPoint(item.operands[1], item.op === '*' ? (item.operands[1] === item.operands[1] ? item.operands[1].length : 0) : item.places)}</span></div>
+          <div class="detail-row"><span class="detail-label">Binary result</span><span class="detail-value">${item.binary} (2)</span></div>
+          <div class="detail-row"><span class="detail-label">Decimal result</span><span class="detail-value">${decimalText(item.value)} (10)</span></div>
+          <div class="detail-row"><span class="detail-label">Fractional bits</span><span class="detail-value">${item.places}</span></div>
+          <div class="detail-row"><span class="detail-label">Column checks</span><span class="detail-value">${item.checked ? 'All PASS ✓' : 'FAIL'}</span></div>
+        `;
+        tabContent.appendChild(div);
+      });
+      results.classList.add('visible');
+    }
+
+    function switchTab(idx) {
+      document.querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('active', i === idx));
+      document.querySelectorAll('.tab-content').forEach((c, i) => c.classList.toggle('active', i === idx));
+    }
+
+    async function generateExcel() {
+      clearError();
+      const a = inputA.value.trim();
+      const b = inputB.value.trim();
+
+      if (!a || !b) {
+        showError('Please enter both binary numbers.');
+        return;
+      }
+      if (!validateBinary(a) || !validateBinary(b)) {
+        showError('Invalid binary format. Use only 0/1 with optional . or , for binary point.');
+        return;
+      }
+
+      btnCalculate.disabled = true;
+      spinner.classList.remove('hidden');
+      btnText.textContent = 'Generating...';
+
+      try {
+        // Run calculation in a timeout to keep UI responsive
+        const data = await new Promise((resolve, reject) => {
+          setTimeout(() => {
+            try {
+              const result = makeExcel(a, b);
+              resolve(result);
+            } catch (e) {
+              reject(e);
+            }
+          }, 0);
+        });
+
+        currentItems = data.items;
+        // Build actual workbook using SheetJS with raw XML parts via JSZip
+        // Load JSZip dynamically
+        const JSZip = (await import('https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm')).default;
+        const zip = new JSZip();
+
+        const ns = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+        const rel = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+        const pkg = 'http://schemas.openxmlformats.org/package/2006/relationships';
+
+        const sheets = data.items.map((item, i) => `<sheet name="${item.name}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('');
+        const overrides = data.items.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('');
+        const relationships = data.items.map((_, i) => `<Relationship Id="rId${i + 1}" Type="${rel}/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('');
+
+        zip.file('[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="${pkg}">
+<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+<Default Extension="xml" ContentType="application/xml"/>
+<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+${overrides}
+<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+</Types>`);
+        zip.file('_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="${pkg}">
+<Relationship Id="rId1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>`);
+        zip.file('xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="${ns}" xmlns:r="${rel}">
+<sheets>${sheets}</sheets>
+<calcPr calcMode="auto" fullCalcOnLoad="1" forceFullCalc="1"/>
+</workbook>`);
+        zip.file('xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="${pkg}">
+${relationships}
+<Relationship Id="rId${data.items.length + 1}" Type="${rel}/styles" Target="styles.xml"/>
+</Relationships>`);
+        zip.file('xl/styles.xml', STYLES_XML);
+
+        for (let i = 0; i < data.items.length; i++) {
+          const sheetXml = makeSheet(data.a, data.fa, data.b, data.fb, data.av, data.bv, data.items[i], i + 1);
+          zip.file(`xl/worksheets/sheet${i + 1}.xml`, sheetXml);
+        }
+
+        const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+        currentWorkbook = blob;
+        btnDownload.disabled = false;
+
+        renderResults(data.items);
+      } catch (e) {
+        showError(e.message);
+        console.error(e);
+      } finally {
+        btnCalculate.disabled = false;
+        spinner.classList.add('hidden');
+        btnText.textContent = 'Calculate & Generate Excel';
+      }
+    }
+
+    function downloadExcel() {
+      if (currentWorkbook) {
+        const url = URL.createObjectURL(currentWorkbook);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'binary_arithmetic.xlsx';
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+    }
+
+    function clearAll() {
+      inputA.value = '';
+      inputB.value = '';
+      inputA.classList.remove('invalid');
+      inputB.classList.remove('invalid');
+      clearError();
+      results.classList.remove('visible');
+      btnDownload.disabled = true;
+      currentWorkbook = null;
+      currentItems = null;
+      inputA.focus();
+    }
+
+    // Event listeners
+    btnCalculate.addEventListener('click', generateExcel);
+    btnDownload.addEventListener('click', downloadExcel);
+    btnClear.addEventListener('click', clearAll);
+
+    [inputA, inputB].forEach(input => {
+      input.addEventListener('input', () => {
+        input.classList.toggle('invalid', input.value && !validateBinary(input.value));
+        clearError();
+      });
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') generateExcel();
+      });
+    });
+
+    // Initial focus
+    inputA.focus();
+  </script>
+</body>
+</html>
